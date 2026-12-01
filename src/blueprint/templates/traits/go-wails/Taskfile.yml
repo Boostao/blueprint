@@ -1,0 +1,37 @@
+version: "3"
+
+# Starter Taskfile for {{PROJECT_TITLE}} (go-wails trait)
+# Install go-task (https://taskfile.dev) or invoke the underlying commands directly.
+
+tasks:
+  check:
+    desc: Run OKF v0.3 documentation and code hygiene checks
+    cmds:
+      - python3 scripts/check-okf.py
+
+  vet:
+    desc: Run go vet across all packages
+    cmds:
+      - go vet ./...
+
+  test:
+    desc: Run Go unit and integration tests
+    cmds:
+      - go test ./...
+
+  dev:
+    desc: Launch Wails development server with hot reload
+    cmds:
+      - wails dev
+
+  build:
+    desc: Build production desktop binary
+    cmds:
+      - wails build
+
+  verify:
+    desc: Run all local pre-PR verification checks
+    deps:
+      - check
+      - vet
+      - test

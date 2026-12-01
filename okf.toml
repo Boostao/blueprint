@@ -1,0 +1,20 @@
+# Boostao Blueprint — OKF v0.3 Configuration (self-dogfooded)
+schema_version = 1
+
+[blueprint]
+version = "1.0.0"
+
+[project]
+name = "boostao-blueprint"
+title = "Boostao Blueprint"
+repo = "Boostao/blueprint"
+tier = "system"
+traits = []
+
+[paths]
+prune_dirs = ["src/blueprint/templates"]
+
+[viewer]
+title = "Boostao Blueprint — Knowledge Base"
+subtitle = "Zero-dependency OKF v0.3 scaffolding, harvesting, hygiene, and static viewer."
+theme = "blueprint"

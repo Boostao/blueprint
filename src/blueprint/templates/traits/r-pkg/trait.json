@@ -1,0 +1,46 @@
+{
+  "name": "r-pkg",
+  "description": "R package scaffolding: CRAN-safe .Rbuildignore rules, root markdown allowlist, and NAMESPACE export parity check plugin.",
+  "gitignore_lines": [
+    ".Rhistory",
+    ".RData",
+    ".Rproj.user/",
+    "*.Rcheck/",
+    "Meta/",
+    "doc/"
+  ],
+  "rbuildignore_lines": [
+    "^AGENTS\\.md$",
+    "^CLAUDE\\.md$",
+    "^okf/",
+    "^\\.agents/",
+    "^\\.agents\\.local\\.md(\\.example)?$",
+    "^okf\\.toml$",
+    "^scripts/",
+    "^\\.blueprint-harvest/",
+    "^site/",
+    "^\\.github/"
+  ],
+  "allowed_exact_md": [
+    "cran-comments.md",
+    "NEWS.md",
+    "LICENSE.md"
+  ],
+  "prune_dirs": [
+    "man",
+    "*.Rcheck",
+    "renv",
+    "revdep"
+  ],
+  "hygiene_overrides": {},
+  "viewer_enabled": false,
+  "agents_guardrails": "- **R Package / CRAN Hygiene (`r-pkg`):** Never hand-edit generated `NAMESPACE` or `man/*.Rd` files — update roxygen2 tags and regenerate with `roxygen2::roxygenise()`. Keep Blueprint and OKF paths listed in `.Rbuildignore` so `R CMD check --as-cran` stays clean, and keep `NAMESPACE` export counts documented in `okf/` synchronized with actual exports.",
+  "validation_commands": "Rscript -e \"devtools::test()\"\nR CMD build . && R CMD check --no-manual *.tar.gz && rm -rf *.tar.gz *.Rcheck",
+  "extra_files": [],
+  "plugins": [
+    {
+      "src": "plugins/r_namespace_parity.py",
+      "dest": "scripts/okf_checks.d/r_namespace_parity.py"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+# Local Agent Context (DO NOT COMMIT)
+#
+# Copy this file to `.agents.local.md` (already gitignored) for machine-specific
+# paths, sibling repositories, or local environment notes. Never commit personal
+# filesystem paths into `AGENTS.md`, `okf/**`, or `README.md` — `check-okf.py`
+# enforces `forbid_personal_paths = true`.
+
+## Local Environment
+- Working clone root: `~/Work/blueprint`
+- Python interpreter: `python3` (3.11+ required)
+
+## Sibling Reference Repositories (Optional)
+- Example client repo for dry-run `blueprint harvest`: `~/Work/<org>/<repo>`
+- Output temporary test runs only under `/tmp/...` and clean up afterward.
+
+## Local Preferences
+- Add any personal test commands, editor notes, or local `gh` profile reminders here.

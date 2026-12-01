@@ -1,0 +1,25 @@
+{
+  "name": "client-delivery",
+  "description": "Client-first deliverable UX: plain-language AI onboarding README section, offline HTML viewer artifact workflow, and sign-off guardrails.",
+  "gitignore_lines": [
+    "site/okf/"
+  ],
+  "rbuildignore_lines": [],
+  "allowed_exact_md": [],
+  "prune_dirs": [
+    "site/okf"
+  ],
+  "hygiene_overrides": {},
+  "viewer_enabled": true,
+  "readme_snippet": "client_readme_snippet.md",
+  "agents_guardrails": "- **Client-First Deliverable UX (`client-delivery`):** Write stakeholder-facing docs, `okf/index.md`, and `Needs Client Sign-Off` entries in clear, jargon-free language with recommended defaults and business impact. Keep the copy-pasteable `Starter Prompt` in `okf/index.md` current and verify that the offline HTML viewer builds cleanly.",
+  "validation_commands": "# Build offline HTML viewer locally: uvx --from git+https://github.com/Boostao/blueprint blueprint viewer . (or python3 scripts/build-okf-viewer.py if vendored)",
+  "extra_files": [
+    {
+      "src": "okf-viewer-artifact.yml",
+      "dest": ".github/workflows/okf-viewer-artifact.yml",
+      "link_in_index": false
+    }
+  ],
+  "plugins": []
+}

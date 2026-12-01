@@ -1,0 +1,38 @@
+{
+  "name": "service-deploy",
+  "description": "Language-agnostic Docker, Helm, API, and reverse-proxy deployment runbook plus Dockerfile and .env.example hygiene checks.",
+  "gitignore_lines": [
+    ".env",
+    ".env.*",
+    "!.env.example",
+    "*.pem",
+    "*.key",
+    "secrets/",
+    "kubeconfig"
+  ],
+  "rbuildignore_lines": [],
+  "allowed_exact_md": [],
+  "prune_dirs": [
+    ".helm",
+    "charts/tmp"
+  ],
+  "hygiene_overrides": {},
+  "viewer_enabled": false,
+  "agents_guardrails": "- **Service & Deployment Hygiene (`service-deploy`):** Pin container base images (avoid `:latest` in `Dockerfile`), commit an up-to-date `.env.example` documenting required runtime variables (never live secrets), and keep healthchecks and rollback commands verified in `okf/deploy_runbook.md`.",
+  "validation_commands": "# Validate container / Helm / service manifests before deployment (e.g. docker build --check . / helm lint)",
+  "extra_files": [
+    {
+      "src": "okf/deploy_runbook.md",
+      "dest": "okf/deploy_runbook.md",
+      "link_in_index": true,
+      "index_section": "Operations & Deployment",
+      "index_label": "Deployment Runbook (Docker, Helm & API)"
+    }
+  ],
+  "plugins": [
+    {
+      "src": "plugins/service_deploy_hygiene.py",
+      "dest": "scripts/okf_checks.d/service_deploy_hygiene.py"
+    }
+  ]
+}

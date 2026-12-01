@@ -1,0 +1,36 @@
+{
+  "name": "batch-data",
+  "description": "Language-agnostic batch, ETL, Quarto, and Julia pipeline guardrails plus data oracle specification template.",
+  "gitignore_lines": [
+    "data/raw/",
+    "data/interim/",
+    "output/",
+    "_freeze/",
+    ".quarto/",
+    "*.parquet",
+    "*.feather"
+  ],
+  "rbuildignore_lines": [],
+  "allowed_exact_md": [],
+  "prune_dirs": [
+    "_freeze",
+    "_site",
+    ".quarto",
+    "data/raw",
+    "data/interim"
+  ],
+  "hygiene_overrides": {},
+  "viewer_enabled": false,
+  "agents_guardrails": "- **Batch & Data Pipeline Discipline (`batch-data`):** Pipelines (R, Python, Julia, Quarto, or shell) MUST support deterministic dry-runs (`--dry-run` or bounded fixture subsets) and idempotent re-runs without corrupting prior outputs. Validate input/output schemas against documented fixtures and update data oracles in `okf/oracles/` before mutating production datasets.",
+  "validation_commands": "# Run deterministic fixture / dry-run check before full batch execution",
+  "extra_files": [
+    {
+      "src": "okf/oracles/example_oracle.md",
+      "dest": "okf/oracles/example_oracle.md",
+      "link_in_index": true,
+      "index_section": "Data Oracles",
+      "index_label": "Example Data Oracle & Fixture Contract"
+    }
+  ],
+  "plugins": []
+}

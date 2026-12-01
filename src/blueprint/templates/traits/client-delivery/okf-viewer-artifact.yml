@@ -1,0 +1,71 @@
+name: Build OKF Viewer Artifact
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - "okf/**"
+      - "okf.toml"
+      - "scripts/build-okf-viewer.py"
+      - ".github/workflows/okf-viewer-artifact.yml"
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-viewer-artifact:
+    name: Build Offline OKF Viewer HTML Artifact
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install uv (used when viewer script is not vendored)
+        if: hashFiles('scripts/build-okf-viewer.py') == ''
+        uses: astral-sh/setup-uv@v5
+
+      - name: Build single-file offline OKF HTML viewer
+        run: |
+          if [ -f scripts/build-okf-viewer.py ]; then
+            python3 scripts/build-okf-viewer.py --output site/okf
+          else
+            uvx --from git+https://github.com/Boostao/blueprint blueprint viewer . --output site/okf
+          fi
+          cp site/okf/index.html site/okf/okf-viewer.html
+
+      - name: Upload offline HTML viewer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: okf-viewer-html
+          path: site/okf/okf-viewer.html
+          if-no-files-found: error
+
+  attach-release:
+    name: Attach OKF Viewer to GitHub Release
+    needs: build-viewer-artifact
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download offline HTML viewer artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: okf-viewer-html
+          path: .
+
+      - name: Upload okf-viewer.html to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload "${{ github.event.release.tag_name }}" okf-viewer.html --repo "${{ github.repository }}" --clobber

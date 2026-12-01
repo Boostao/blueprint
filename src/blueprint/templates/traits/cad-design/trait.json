@@ -1,0 +1,39 @@
+{
+  "name": "cad-design",
+  "description": "Hardware, CAD, PCB, and artwork/merch pipeline guardrails separating hard dimensional/BOM invariants from optional personal taste.",
+  "gitignore_lines": [
+    "*.FCBak",
+    "*.FCStd1",
+    "*.stl",
+    "*.step",
+    "*.stp",
+    "*.3mf",
+    "*.gcode",
+    "*.pdf.bak",
+    "proofs/scratch/",
+    "exports/"
+  ],
+  "rbuildignore_lines": [],
+  "allowed_exact_md": [],
+  "prune_dirs": [
+    "exports",
+    "proofs/scratch",
+    "renders"
+  ],
+  "hygiene_overrides": {
+    "filename_spaces_mode": "off"
+  },
+  "viewer_enabled": false,
+  "agents_guardrails": "- **CAD / Hardware / Artwork Proof QA (`cad-design`):** Strictly separate hard dimensional, tolerance, clearance, print/bleed, and BOM invariants from optional personal taste in `okf/invariants_and_taste.md`. Verify units, clearances, color profiles, and BOM revision parity on every proof export before release, and keep heavy binary artifacts out of git.",
+  "validation_commands": "# Complete proof QA checklist (units, clearances, BOM parity) before manufacturing or print export",
+  "extra_files": [
+    {
+      "src": "okf/invariants_and_taste.md",
+      "dest": "okf/invariants_and_taste.md",
+      "link_in_index": true,
+      "index_section": "Design & Manufacturing",
+      "index_label": "Hard Invariants vs. Personal Taste"
+    }
+  ],
+  "plugins": []
+}

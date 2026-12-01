@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+dist/
+build/
+
+# Environments
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+
+# Blueprint local / generated outputs
+.agents.local.md
+.blueprint-harvest/
+site/okf/
+
+# OS / editors
+.DS_Store
+Thumbs.db

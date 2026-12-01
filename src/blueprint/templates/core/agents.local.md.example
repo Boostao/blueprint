@@ -1,0 +1,24 @@
+# Local Agent Context (Gitignored) — {{PROJECT_TITLE}}
+#
+# Copy this file to `.agents.local.md` (which is gitignored) to store
+# machine-specific paths, sibling repository locations, and local environment
+# pointers without leaking personal paths into committed documentation.
+#
+#   cp .agents.local.md.example .agents.local.md
+#
+# NEVER commit `.agents.local.md` and NEVER store raw secrets or API keys here.
+
+## Local Sibling Repositories & Reference Directories
+
+- Reference repo: `/path/to/sibling-repo` — explain what to consult here
+- Shared fixtures / datasets: `/path/to/local-data` — read-only local inputs
+
+## Local Environment & Tooling Notes
+
+- Preferred runtime / toolchain path or profile (e.g. R version, Go toolchain, virtualenv)
+- Local test database / container endpoint (reference env var names, never credentials)
+- VPN / proxy / offline constraints on this workstation
+
+## Machine-Specific Overrides
+
+- Any local build flags, GPU/CPU limits, or scratch directories used during development

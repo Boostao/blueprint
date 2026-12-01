@@ -1,0 +1,37 @@
+{
+  "name": "go-wails",
+  "description": "Go, Wails desktop, and TypeScript/Svelte guardrails, starter Taskfile.yml, and source LOC hygiene plugin.",
+  "gitignore_lines": [
+    "build/bin/",
+    "frontend/dist/",
+    "frontend/node_modules/",
+    "*.exe",
+    "*.test",
+    "coverage.out"
+  ],
+  "rbuildignore_lines": [],
+  "allowed_exact_md": [],
+  "prune_dirs": [
+    "frontend/node_modules",
+    "frontend/dist",
+    "build/bin",
+    "vendor"
+  ],
+  "hygiene_overrides": {},
+  "viewer_enabled": false,
+  "agents_guardrails": "- **Go / Wails / Frontend Boundaries (`go-wails`):** Keep Go domain logic decoupled from Wails IPC bindings and Svelte UI components. Keep source files (`*.go`, `*.ts`, `*.svelte`) concise (`<= 1000` LOC soft cap; add a `size-override: <reason>` header comment when intentionally larger). Regenerate bindings after changing exported Go methods and verify both Go and frontend builds before committing.",
+  "validation_commands": "go vet ./...\ngo test ./...",
+  "extra_files": [
+    {
+      "src": "Taskfile.yml",
+      "dest": "Taskfile.yml",
+      "link_in_index": false
+    }
+  ],
+  "plugins": [
+    {
+      "src": "plugins/code_hygiene.py",
+      "dest": "scripts/okf_checks.d/code_hygiene.py"
+    }
+  ]
+}
