@@ -1002,13 +1002,18 @@ def markdown_to_html(
                     cells = _split_table_row(rl)
                     rows.append((cells + [""] * max(0, len(headers) - len(cells)))[: len(headers)])
                     i += 1
+                def _cell_style(col: int) -> str:
+                    if col < len(aligns) and aligns[col]:
+                        return f' style="text-align:{aligns[col]}"'
+                    return ""
+
                 th = "".join(
-                    f'<th{f" style=\"text-align:{aligns[c]}\"" if c < len(aligns) and aligns[c] else ""}>{inline(cell)}</th>'
+                    f"<th{_cell_style(c)}>{inline(cell)}</th>"
                     for c, cell in enumerate(headers)
                 )
                 tb = "".join(
                     "<tr>" + "".join(
-                        f'<td{f" style=\"text-align:{aligns[c]}\"" if c < len(aligns) and aligns[c] else ""}>{inline(cell)}</td>'
+                        f"<td{_cell_style(c)}>{inline(cell)}</td>"
                         for c, cell in enumerate(row)
                     ) + "</tr>"
                     for row in rows
@@ -1109,9 +1114,11 @@ def markdown_to_html(
                 body_html, cls_attr = f'<input type="checkbox" disabled{chk}> <span>{inline(m_task.group(2))}</span>', ' class="task-item"'
             else:
                 body_html, cls_attr = inline(joined), ""
-            items_html.append(f"<li{cls_attr}>{body_html}{('\n' + '\n'.join(nested)) if nested else ''}</li>")
+            nested_html = ("\n" + "\n".join(nested)) if nested else ""
+            items_html.append(f"<li{cls_attr}>{body_html}{nested_html}</li>")
 
-        return f'<{kind}{" class=\"task-list\"" if has_task else ""}>\n' + "\n".join(items_html) + f"\n</{kind}>", i
+        list_cls = ' class="task-list"' if has_task else ""
+        return f"<{kind}{list_cls}>\n" + "\n".join(items_html) + f"\n</{kind}>", i
 
     return render_blocks(lines, collect_headings=True), headings
 

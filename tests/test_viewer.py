@@ -612,7 +612,8 @@ class TestBuildViewerEndToEnd(unittest.TestCase):
 
             # 6. Dogfood Blueprint's own okf/decisions.md: all 11/11 decisions have populated summary & impact
             bp_out = Path(td) / "bp-site"
-            bp_html_path = viewer.build_viewer(Path("/home/bruno/Work/blueprint"), output_dir=bp_out)
+            repo_root = Path(__file__).resolve().parents[1]
+            bp_html_path = viewer.build_viewer(repo_root, output_dir=bp_out)
             bp_html = bp_html_path.read_text(encoding="utf-8")
             bp_payload = _extract_embedded_payload(bp_html)
             bp_tpls = dict(
@@ -645,11 +646,18 @@ def _extract_inline_js(html_text: str) -> str:
 
 
 def _find_chromium_binary() -> str | None:
-    for name in ("chromium-browser", "chromium", "google-chrome", "google-chrome-stable"):
+    """Find a Chromium/Chrome executable, preferring native non-snap installs."""
+    candidates: list[str] = []
+    for name in ("google-chrome-stable", "google-chrome", "chromium", "chromium-browser"):
         path = shutil.which(name)
-        if path:
+        if path and path not in candidates:
+            candidates.append(path)
+    # Prefer native binaries over Ubuntu snap wrappers (snaps often block /tmp user-data-dir)
+    for path in candidates:
+        resolved = str(Path(path).resolve())
+        if "/snap/" not in resolved and "/snap/" not in path:
             return path
-    return None
+    return candidates[0] if candidates else None
 
 
 def _node_major_version(node_bin: str) -> int:
@@ -669,7 +677,7 @@ const port = process.argv[2];
 const targetUrl = process.argv[3];
 const mode = process.argv[4] || "sample";
 
-async function waitForTarget(maxMs = 10000) {
+async function waitForTarget(maxMs = 20000) {
   const deadline = Date.now() + maxMs;
   while (Date.now() < deadline) {
     try {
@@ -1029,6 +1037,7 @@ def run_headless_chromium_check(index_html: Path, *, hash_fragment: str = "", mo
     port = _pick_free_port()
     with tempfile.TemporaryDirectory(prefix="bp-cdp-", ignore_cleanup_errors=True) as td:
         profile_dir = Path(td) / "profile"
+        chrome_err_path = Path(td) / "chrome_stderr.log"
         script_path = Path(td) / "verify_cdp.mjs"
         script_path.write_text(_CDP_VERIFY_SCRIPT, encoding="utf-8")
 
@@ -1036,21 +1045,25 @@ def run_headless_chromium_check(index_html: Path, *, hash_fragment: str = "", mo
         if hash_fragment:
             url += hash_fragment
 
+        chrome_err_fh = chrome_err_path.open("w", encoding="utf-8")
         chrome_proc = subprocess.Popen(
             [
                 chromium_bin,
                 "--headless=new",
                 "--disable-gpu",
                 "--no-sandbox",
+                "--disable-setuid-sandbox",
                 "--disable-dev-shm-usage",
                 "--no-first-run",
                 "--no-default-browser-check",
+                "--remote-debugging-address=127.0.0.1",
                 f"--remote-debugging-port={port}",
+                "--remote-allow-origins=*",
                 f"--user-data-dir={profile_dir}",
                 "about:blank",
             ],
             stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
+            stderr=chrome_err_fh,
             start_new_session=True,
         )
         try:
@@ -1058,16 +1071,20 @@ def run_headless_chromium_check(index_html: Path, *, hash_fragment: str = "", mo
                 [node_bin, str(script_path), str(port), url, mode],
                 capture_output=True,
                 text=True,
-                timeout=30,
+                timeout=35,
                 check=False,
             )
             if proc.returncode != 0:
+                chrome_err_fh.flush()
+                chrome_stderr = chrome_err_path.read_text(encoding="utf-8", errors="replace").strip()
                 raise AssertionError(
-                    f"Headless Chromium verification failed (rc={proc.returncode}):\n"
-                    f"STDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+                    f"Headless Chromium verification failed (bin={chromium_bin}, rc={proc.returncode}, "
+                    f"chrome_poll={chrome_proc.poll()}):\n"
+                    f"STDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}\nCHROME_STDERR:\n{chrome_stderr[-1500:]}"
                 )
             return json.loads(proc.stdout)
         finally:
+            chrome_err_fh.close()
             try:
                 os.killpg(os.getpgid(chrome_proc.pid), signal.SIGTERM)
             except OSError:
