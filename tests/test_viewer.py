@@ -166,7 +166,7 @@ def _make_sample_okf_repo(root: Path, *, okf_toml: str | None = None) -> Path:
 class TestViewerStandaloneAndConversion(unittest.TestCase):
     def test_viewer_module_is_100_percent_standalone(self) -> None:
         src_path = Path(viewer.__file__)
-        tree = ast.parse(src_path.read_text(encoding="utf-8"))
+        tree = ast.parse(src_path.read_text(encoding="utf-8"), feature_version=(3, 11))
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
                 for alias in node.names:
@@ -231,6 +231,12 @@ class TestViewerStandaloneAndConversion(unittest.TestCase):
         self.assertIn("&lt;script&gt;boom&lt;/script&gt;", rendered)
         self.assertIn('<div class="mermaid">', rendered)
         self.assertIn("mermaid-fallback", rendered)
+        self.assertIn('<div class="code-header-actions">', rendered)
+        self.assertIn('data-copy-mermaid="1"', rendered)
+        self.assertIn('class="mermaid-fullscreen-btn"', rendered)
+        self.assertIn('data-mermaid-fullscreen="1"', rendered)
+        self.assertIn('aria-label="Open diagram fullscreen"', rendered)
+        self.assertIn("<span>Fullscreen</span>", rendered)
 
     def test_syntax_highlighter_languages_tokens_roundtrip_and_xss(self) -> None:
         import html as html_mod
@@ -387,6 +393,19 @@ class TestBuildViewerEndToEnd(unittest.TestCase):
             self.assertIn('href="#doc/present/architecture.md#core-flow"', html_text)
             self.assertIn('class="callout callout-note"', html_text)
             self.assertIn('<div class="mermaid">', html_text)
+            # Mermaid Fullscreen button alongside Copy + lightbox modal markup
+            self.assertIn('class="mermaid-fullscreen-btn"', html_text)
+            self.assertIn('id="bp-mermaid-modal"', html_text)
+            self.assertIn('role="dialog" aria-modal="true" aria-hidden="true"', html_text)
+            for ctrl_id in (
+                "bp-mmd-zoom-out",
+                "bp-mmd-zoom-label",
+                "bp-mmd-zoom-in",
+                "bp-mmd-zoom-reset",
+                "bp-mmd-copy",
+                "bp-mmd-close",
+            ):
+                self.assertIn(f'id="{ctrl_id}"', html_text)
 
     def test_theme_overrides_css_sanitization_and_attribution_false(self) -> None:
         with tempfile.TemporaryDirectory() as td:
@@ -982,6 +1001,146 @@ async function run() {
         })`)
       : { present: false };
 
+    // 8b. Mermaid Fullscreen button + lightbox modal E2E (offline fallback & mock rendered SVG across all 3 themes)
+    await cdp.send("Emulation.setDeviceMetricsOverride", {
+      width: 1440,
+      height: 900,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    await evalJs(`(async () => {
+      window.location.hash = '#doc/present/architecture.md';
+      await new Promise((r) => setTimeout(r, 150));
+    })()`);
+    const mermaidToolbar = await evalJs(`(() => {
+      const actions = document.querySelector('#doc-article .mermaid-block .code-header-actions');
+      if (!actions) return { found: false };
+      return {
+        found: true,
+        hasCopy: !!actions.querySelector('.copy-code-btn[data-copy-mermaid="1"]'),
+        hasFullscreen: !!actions.querySelector('.mermaid-fullscreen-btn[data-mermaid-fullscreen="1"]'),
+        fullscreenAria: actions.querySelector('.mermaid-fullscreen-btn')?.getAttribute('aria-label') || '',
+      };
+    })()`);
+
+    // Offline fallback mode
+    await realClick(".mermaid-fullscreen-btn");
+    const offlineOpened = await evalJs(`(() => {
+      const m = document.getElementById('bp-mermaid-modal');
+      return {
+        open: !!m?.classList.contains('open'),
+        ariaHidden: m?.getAttribute('aria-hidden') || '',
+        display: m ? getComputedStyle(m).display : '',
+        modeText: (document.getElementById('bp-mermaid-modal-mode')?.textContent || '').trim(),
+        hasFallback: !!document.querySelector('#bp-mermaid-stage .bp-modal-fallback'),
+        fallbackText: (document.querySelector('#bp-mermaid-stage .bp-modal-fallback pre code')?.textContent || '').trim(),
+        zoomInit: (document.getElementById('bp-mmd-zoom-label')?.textContent || '').trim(),
+      };
+    })()`);
+    await realClick("#bp-mmd-zoom-in");
+    const offZoomIn = await evalJs(`(document.getElementById('bp-mmd-zoom-label')?.textContent || '').trim()`);
+    await realClick("#bp-mmd-zoom-out");
+    const offZoomMid = await evalJs(`(document.getElementById('bp-mmd-zoom-label')?.textContent || '').trim()`);
+    await realClick("#bp-mmd-zoom-out");
+    const offZoomOut = await evalJs(`(document.getElementById('bp-mmd-zoom-label')?.textContent || '').trim()`);
+    await realClick("#bp-mmd-zoom-reset");
+    const offZoomReset = await evalJs(`(document.getElementById('bp-mmd-zoom-label')?.textContent || '').trim()`);
+    await realClick("#bp-mmd-copy");
+    const offCopy = await evalJs(`({
+      btnText: (document.getElementById('bp-mmd-copy')?.textContent || '').trim(),
+      toastText: (document.getElementById('bp-toast')?.textContent || '').trim(),
+    })`);
+    await evalJs(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+    await new Promise((r) => setTimeout(r, 100));
+    const offlineClosed = await evalJs(`(() => {
+      const m = document.getElementById('bp-mermaid-modal');
+      const fsBtn = document.querySelector('#doc-article .mermaid-fullscreen-btn');
+      return {
+        open: !!m?.classList.contains('open'),
+        ariaHidden: m?.getAttribute('aria-hidden') || '',
+        display: m ? getComputedStyle(m).display : '',
+        focusRestored: document.activeElement === fsBtn,
+      };
+    })()`);
+
+    // Mock rendered wide SVG mode across all 3 Boostao themes (blueprint, midnight, daylight)
+    await evalJs(`(() => {
+      const mmd = document.querySelector('#doc-article .mermaid');
+      if (!mmd) return;
+      if (!mmd.dataset.mermaidSrc) mmd.dataset.mermaidSrc = (mmd.textContent || '').trim();
+      mmd.innerHTML = '<svg id="bp-mmd-mock-1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 420" style="max-width: 520px"><style>#bp-mmd-mock-1 .node { fill: #0974A3; }</style><rect class="node" width="1800" height="420" rx="12"/><text x="40" y="210" fill="#ffffff" font-size="36">Architecture Flow</text></svg>';
+      mmd.classList.add('mermaid-rendered');
+      mmd.closest('.mermaid-block')?.classList.add('is-rendered');
+    })()`);
+
+    const svgByTheme = {};
+    for (const themeName of ["blueprint", "midnight", "daylight"]) {
+      await realClick(`[data-theme-opt="${themeName}"]`);
+      await realClick(".mermaid-fullscreen-btn");
+      const opened = await evalJs(`(() => {
+        const m = document.getElementById('bp-mermaid-modal');
+        const svg = document.querySelector('#bp-mermaid-stage svg');
+        const styleEl = svg ? svg.querySelector('style') : null;
+        const rect = svg ? svg.getBoundingClientRect() : null;
+        return {
+          theme: document.documentElement.getAttribute('data-theme'),
+          open: !!m?.classList.contains('open'),
+          ariaHidden: m?.getAttribute('aria-hidden') || '',
+          display: m ? getComputedStyle(m).display : '',
+          modeText: (document.getElementById('bp-mermaid-modal-mode')?.textContent || '').trim(),
+          clonedSvgId: svg ? (svg.getAttribute('id') || '') : '',
+          styleRewritten: !!(styleEl && (styleEl.textContent || '').includes('#bp-mmd-mock-1-fs')),
+          maxWidth: svg ? getComputedStyle(svg).maxWidth : '',
+          renderedWidth: rect ? Math.round(rect.width) : 0,
+          renderedHeight: rect ? Math.round(rect.height) : 0,
+          zoomInit: (document.getElementById('bp-mmd-zoom-label')?.textContent || '').trim(),
+        };
+      })()`);
+      await realClick("#bp-mmd-zoom-in");
+      const zIn = await evalJs(`(document.getElementById('bp-mmd-zoom-label')?.textContent || '').trim()`);
+      await realClick("#bp-mmd-zoom-out");
+      await realClick("#bp-mmd-zoom-out");
+      const zOut = await evalJs(`(document.getElementById('bp-mmd-zoom-label')?.textContent || '').trim()`);
+      await realClick("#bp-mmd-zoom-reset");
+      const zReset = await evalJs(`(document.getElementById('bp-mmd-zoom-label')?.textContent || '').trim()`);
+
+      if (themeName === "blueprint") {
+        await realClick("#bp-mmd-close");
+      } else if (themeName === "midnight") {
+        await evalJs(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+        await new Promise((r) => setTimeout(r, 100));
+      } else {
+        await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 4, y: 4 });
+        await cdp.send("Input.dispatchMouseEvent", { type: "mousePressed", x: 4, y: 4, button: "left", clickCount: 1 });
+        await cdp.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: 4, y: 4, button: "left", clickCount: 1 });
+        await new Promise((r) => setTimeout(r, 120));
+      }
+      const closed = await evalJs(`(() => {
+        const m = document.getElementById('bp-mermaid-modal');
+        const fsBtn = document.querySelector('#doc-article .mermaid-fullscreen-btn');
+        return {
+          open: !!m?.classList.contains('open'),
+          ariaHidden: m?.getAttribute('aria-hidden') || '',
+          display: m ? getComputedStyle(m).display : '',
+          focusRestored: document.activeElement === fsBtn,
+        };
+      })()`);
+      svgByTheme[themeName] = { opened, zIn, zOut, zReset, closed };
+    }
+    summary.mermaidFullscreen = {
+      toolbar: mermaidToolbar,
+      offline: {
+        opened: offlineOpened,
+        zoomIn: offZoomIn,
+        zoomMid: offZoomMid,
+        zoomOut: offZoomOut,
+        zoomReset: offZoomReset,
+        copy: offCopy,
+        closed: offlineClosed,
+      },
+      svgByTheme,
+    };
+
     // 9. 1024px responsive header check: theme text labels collapse to swatches-only & zero header overflow
     await cdp.send("Emulation.setDeviceMetricsOverride", {
       width: 1024,
@@ -1214,6 +1373,54 @@ class TestViewerJsAndHeadlessBrowser(unittest.TestCase):
             # Code copy button
             self.assertTrue(s["codeCopy"]["present"])
             self.assertEqual(s["codeCopy"]["btnText"], "Copied")
+
+            # Mermaid Fullscreen button + lightbox E2E (offline fallback & mock SVG across all 3 themes)
+            mfs = s["mermaidFullscreen"]
+            self.assertTrue(mfs["toolbar"]["found"])
+            self.assertTrue(mfs["toolbar"]["hasCopy"])
+            self.assertTrue(mfs["toolbar"]["hasFullscreen"])
+            self.assertEqual(mfs["toolbar"]["fullscreenAria"], "Open diagram fullscreen")
+
+            off = mfs["offline"]
+            self.assertTrue(off["opened"]["open"])
+            self.assertEqual(off["opened"]["ariaHidden"], "false")
+            self.assertEqual(off["opened"]["display"], "flex")
+            self.assertEqual(off["opened"]["modeText"], "Offline source")
+            self.assertTrue(off["opened"]["hasFallback"])
+            self.assertIn("flowchart LR", off["opened"]["fallbackText"])
+            self.assertEqual(off["opened"]["zoomInit"], "100%")
+            self.assertEqual(off["zoomIn"], "125%")
+            self.assertEqual(off["zoomMid"], "100%")
+            self.assertEqual(off["zoomOut"], "75%")
+            self.assertEqual(off["zoomReset"], "100%")
+            self.assertEqual(off["copy"]["btnText"], "Copied")
+            self.assertIn("Diagram source copied", off["copy"]["toastText"])
+            self.assertFalse(off["closed"]["open"])
+            self.assertEqual(off["closed"]["ariaHidden"], "true")
+            self.assertEqual(off["closed"]["display"], "none")
+            self.assertTrue(off["closed"]["focusRestored"])
+
+            for theme_name in ("blueprint", "midnight", "daylight"):
+                with self.subTest(mermaid_fullscreen_theme=theme_name):
+                    t = mfs["svgByTheme"][theme_name]
+                    self.assertEqual(t["opened"]["theme"], theme_name)
+                    self.assertTrue(t["opened"]["open"])
+                    self.assertEqual(t["opened"]["ariaHidden"], "false")
+                    self.assertEqual(t["opened"]["display"], "flex")
+                    self.assertEqual(t["opened"]["modeText"], "Mermaid")
+                    self.assertEqual(t["opened"]["clonedSvgId"], "bp-mmd-mock-1-fs")
+                    self.assertTrue(t["opened"]["styleRewritten"])
+                    self.assertEqual(t["opened"]["maxWidth"], "none")
+                    self.assertGreater(t["opened"]["renderedWidth"], 700)
+                    self.assertGreater(t["opened"]["renderedHeight"], 150)
+                    self.assertEqual(t["opened"]["zoomInit"], "100%")
+                    self.assertEqual(t["zIn"], "125%")
+                    self.assertEqual(t["zOut"], "75%")
+                    self.assertEqual(t["zReset"], "100%")
+                    self.assertFalse(t["closed"]["open"])
+                    self.assertEqual(t["closed"]["ariaHidden"], "true")
+                    self.assertEqual(t["closed"]["display"], "none")
+                    self.assertTrue(t["closed"]["focusRestored"])
 
             # 1024px responsive header: theme labels collapse & zero horizontal overflow
             self.assertFalse(s["responsive1024"]["overflows"], f"Header overflow at 1024px: {s['responsive1024']}")

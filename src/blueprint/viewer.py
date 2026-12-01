@@ -935,8 +935,15 @@ def markdown_to_html(
                         out.append(
                             '<div class="mermaid-block"><div class="code-header">'
                             '<span class="code-lang">mermaid</span>'
+                            '<div class="code-header-actions">'
                             '<button type="button" class="copy-code-btn" data-copy-mermaid="1">Copy</button>'
-                            '</div><div class="mermaid-caption">Offline mode — diagram source (Mermaid)</div>'
+                            '<button type="button" class="mermaid-fullscreen-btn" data-mermaid-fullscreen="1" '
+                            'aria-label="Open diagram fullscreen" title="Open diagram fullscreen">'
+                            '<svg class="bp-icon-expand" width="13" height="13" viewBox="0 0 16 16" fill="none" '
+                            'stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" '
+                            'aria-hidden="true"><path d="M10 2h4v4M14 2l-4.5 4.5M6 14H2v-4M2 14l4.5-4.5"/></svg>'
+                            '<span>Fullscreen</span></button>'
+                            '</div></div><div class="mermaid-caption">Offline mode — diagram source (Mermaid)</div>'
                             f'<div class="mermaid"><pre class="mermaid-fallback"><code>{esc_code}</code></pre></div></div>'
                         )
                     else:
@@ -1567,10 +1574,12 @@ button { font-family: inherit; cursor: pointer; }
 .bp-article code { font-family: var(--font-mono); font-size: 0.88em; background: var(--bp-code-bg); color: var(--bp-code-ink); padding: 2px 5px; border-radius: 5px; }
 
 .code-block, .mermaid-block { margin: 1.1em 0; border: 1px solid var(--bp-border); border-radius: var(--bp-radius); overflow: hidden; background: var(--bp-code-bg); }
-.code-header { display: flex; align-items: center; justify-content: space-between; padding: 5px 12px; border-bottom: 1px solid var(--bp-border); background: var(--bp-surface-alt); font-size: 11.5px; }
+.code-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 12px; border-bottom: 1px solid var(--bp-border); background: var(--bp-surface-alt); font-size: 11.5px; }
 .code-lang { font-family: var(--font-mono); color: var(--bp-muted); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
-.copy-code-btn { border: 1px solid var(--bp-border); background: var(--bp-surface); color: var(--bp-ink); border-radius: 5px; padding: 2px 8px; font-size: 11.5px; font-weight: 550; }
-.copy-code-btn:hover { border-color: var(--bp-accent-border); color: var(--bp-accent); }
+.code-header-actions { display: inline-flex; align-items: center; gap: 6px; }
+.copy-code-btn, .mermaid-fullscreen-btn { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--bp-border); background: var(--bp-surface); color: var(--bp-ink); border-radius: 5px; padding: 2px 8px; font-size: 11.5px; font-weight: 550; line-height: 1.4; transition: border-color 0.15s, color 0.15s, background 0.15s; }
+.copy-code-btn:hover, .mermaid-fullscreen-btn:hover { border-color: var(--bp-accent-border); color: var(--bp-accent); background: var(--bp-accent-soft); }
+.mermaid-fullscreen-btn svg { flex-shrink: 0; display: block; }
 .code-block pre, .mermaid-fallback { margin: 0; padding: 13px 16px; overflow-x: auto; font-family: var(--font-mono); font-size: 13px; line-height: 1.55; color: var(--bp-code-ink); }
 .code-block pre code, .mermaid-fallback code { background: transparent; padding: 0; border-radius: 0; font-size: inherit; }
 .mermaid-caption { padding: 6px 14px; font-size: 12px; color: var(--bp-muted); background: color-mix(in srgb, var(--bp-surface-alt) 65%, transparent); border-bottom: 1px dashed var(--bp-border); }
@@ -1645,8 +1654,35 @@ button { font-family: inherit; cursor: pointer; }
 .bp-decision-summary { font-size: 12.5px; color: var(--bp-muted); line-height: 1.45; }
 
 .bp-footer { margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--bp-border); text-align: center; font-size: 12px; color: var(--bp-muted); }
-.bp-toast { position: fixed; bottom: 20px; right: 20px; padding: 9px 14px; border-radius: 8px; background: var(--bp-ink); color: var(--bp-bg); font-size: 13px; font-weight: 550; box-shadow: var(--bp-shadow); opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity 0.18s, transform 0.18s; z-index: 80; }
+.bp-toast { position: fixed; bottom: 20px; right: 20px; padding: 9px 14px; border-radius: 8px; background: var(--bp-ink); color: var(--bp-bg); font-size: 13px; font-weight: 550; box-shadow: var(--bp-shadow); opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity 0.18s, transform 0.18s; z-index: 120; }
 .bp-toast.show { opacity: 1; transform: translateY(0); }
+
+/* Mermaid Fullscreen Lightbox */
+.bp-modal { display: none; position: fixed; inset: 0; z-index: 95; padding: 18px; align-items: center; justify-content: center; background: rgba(5, 8, 15, 0.78); backdrop-filter: blur(4px); }
+[data-theme="daylight"] .bp-modal { background: rgba(18, 17, 16, 0.56); }
+.bp-modal.open { display: flex; }
+.bp-modal-dialog { width: min(96vw, 1680px); height: min(92vh, 1080px); display: flex; flex-direction: column; background: var(--bp-surface); color: var(--bp-ink); border: 1px solid var(--bp-border-strong); border-radius: 12px; box-shadow: 0 18px 60px rgba(0, 0, 0, 0.45); overflow: hidden; }
+.bp-modal-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 9px 14px; background: var(--bp-chrome); border-bottom: 1px solid var(--bp-border); flex-shrink: 0; }
+.bp-modal-heading { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 180px; }
+.bp-modal-title { font-weight: 650; font-size: 13.5px; color: var(--bp-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bp-modal-pill { flex-shrink: 0; font-family: var(--font-mono); font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--bp-accent-border); background: var(--bp-accent-soft); color: var(--bp-accent); }
+.bp-modal-pill.is-offline { border-color: var(--bp-warn-border); background: var(--bp-warn-bg); color: var(--bp-warn); }
+.bp-modal-controls { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.bp-modal-zoom-group { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: 8px; border: 1px solid var(--bp-border); background: var(--bp-input-bg); }
+.bp-modal-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 28px; min-width: 28px; padding: 0 9px; border-radius: 6px; border: 1px solid var(--bp-border); background: var(--bp-surface); color: var(--bp-ink); font-size: 12px; font-weight: 600; transition: border-color 0.15s, color 0.15s, background 0.15s; }
+.bp-modal-btn:hover { border-color: var(--bp-accent-border); color: var(--bp-accent); background: var(--bp-accent-soft); }
+.bp-modal-zoom-group .bp-modal-btn { height: 24px; border-color: transparent; background: transparent; padding: 0 8px; }
+.bp-modal-zoom-group .bp-modal-btn:hover { border-color: var(--bp-accent-border); background: var(--bp-accent-soft); }
+.bp-modal-zoom-readout { min-width: 46px; text-align: center; font-family: var(--font-mono); font-size: 11.5px; font-weight: 650; color: var(--bp-muted); padding: 0 4px; user-select: none; }
+.bp-modal-close { font-size: 13px; }
+.bp-modal-viewport { flex: 1; min-height: 0; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; cursor: grab; user-select: none; touch-action: none; background-color: var(--bp-surface); background-image: radial-gradient(color-mix(in srgb, var(--bp-border) 60%, transparent) 1px, transparent 1px); background-size: 20px 20px; }
+.bp-modal-viewport.is-dragging { cursor: grabbing; }
+.bp-modal-stage { transform-origin: center center; display: inline-flex; align-items: center; justify-content: center; padding: 16px; }
+.bp-modal-stage svg { display: block; max-width: none !important; max-height: none !important; }
+.bp-modal-fallback { max-width: min(860px, 88vw); max-height: calc(92vh - 110px); overflow: auto; background: var(--bp-code-bg); border: 1px solid var(--bp-border); border-radius: var(--bp-radius); box-shadow: var(--bp-shadow); user-select: text; cursor: default; }
+.bp-modal-fallback-cap { padding: 8px 14px; font-size: 12px; color: var(--bp-muted); background: var(--bp-surface-alt); border-bottom: 1px dashed var(--bp-border); }
+.bp-modal-fallback pre { margin: 0; padding: 16px 20px; font-family: var(--font-mono); font-size: 13.5px; line-height: 1.6; color: var(--bp-code-ink); white-space: pre; overflow-x: auto; }
+.bp-modal-hint { position: absolute; bottom: 10px; right: 14px; font-size: 11px; color: var(--bp-muted); background: color-mix(in srgb, var(--bp-chrome) 86%, transparent); border: 1px solid var(--bp-border); border-radius: 6px; padding: 2px 8px; pointer-events: none; }
 
 @media (max-width: 1180px) {
   .bp-shell { grid-template-columns: var(--bp-sidebar-w) minmax(0, 1fr); }
@@ -1663,9 +1699,12 @@ button { font-family: inherit; cursor: pointer; }
   .bp-doc-card { padding: 20px 18px 26px; }
   .bp-header-center { max-width: none; }
   .bp-btn-label-hide-sm { display: none; }
+  .bp-modal { padding: 8px; }
+  .bp-modal-dialog { width: 100%; height: 100%; border-radius: 8px; }
+  .bp-modal-hint { display: none; }
 }
 @media print {
-  .bp-header, .bp-sidebar, .bp-toc, .bp-pager, .copy-code-btn { display: none !important; }
+  .bp-header, .bp-sidebar, .bp-toc, .bp-pager, .copy-code-btn, .mermaid-fullscreen-btn, .bp-modal { display: none !important; }
   .bp-shell { display: block; }
   .bp-main { padding: 0; }
   .bp-doc-card { border: none; box-shadow: none; padding: 0; }
@@ -1719,6 +1758,17 @@ _JS_TEMPLATE = r"""
   var starterBtn = document.getElementById("bp-starter-btn");
   var decisionsBtn = document.getElementById("bp-decisions-btn");
   var toastEl = document.getElementById("bp-toast");
+  var modalEl = document.getElementById("bp-mermaid-modal");
+  var modalTitleEl = document.getElementById("bp-mermaid-modal-title");
+  var modalModeEl = document.getElementById("bp-mermaid-modal-mode");
+  var modalViewportEl = document.getElementById("bp-mermaid-viewport");
+  var modalStageEl = document.getElementById("bp-mermaid-stage");
+  var modalZoomLabelEl = document.getElementById("bp-mmd-zoom-label");
+  var modalZoomOutBtn = document.getElementById("bp-mmd-zoom-out");
+  var modalZoomInBtn = document.getElementById("bp-mmd-zoom-in");
+  var modalZoomResetBtn = document.getElementById("bp-mmd-zoom-reset");
+  var modalCopyBtn = document.getElementById("bp-mmd-copy");
+  var modalCloseBtn = document.getElementById("bp-mmd-close");
 
   var defaultDocPath = META.default_doc || FLAT_ORDER[0] || "";
   var currentView = { kind: "doc", path: defaultDocPath };
@@ -1728,6 +1778,19 @@ _JS_TEMPLATE = r"""
   var starterOrigHtml = starterBtn ? starterBtn.innerHTML : "";
   var mermaidPromise = null;
   var mermaidCounter = 0;
+  var modalZoom = 1;
+  var modalPanX = 0;
+  var modalPanY = 0;
+  var modalNatW = 0;
+  var modalNatH = 0;
+  var modalSource = "";
+  var modalTriggerBtn = null;
+  var modalActiveBlock = null;
+  var modalPrevOverflow = "";
+  var modalDragging = false;
+  var modalDragX = 0;
+  var modalDragY = 0;
+  var modalCopyTimer = null;
 
   function escapeHtml(s) {
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -1848,7 +1911,14 @@ _JS_TEMPLATE = r"""
                   el.innerHTML = res.svg;
                   el.classList.add("mermaid-rendered");
                   var blk = el.closest(".mermaid-block");
-                  if (blk) blk.classList.add("is-rendered");
+                  if (blk) {
+                    blk.classList.add("is-rendered");
+                    if (isMermaidModalOpen() && modalActiveBlock === blk) {
+                      populateModalContent(blk);
+                      sizeModalSvg();
+                      applyModalTransform();
+                    }
+                  }
                 }
               }).catch(function () {});
             } catch (_) {}
@@ -1856,6 +1926,185 @@ _JS_TEMPLATE = r"""
         }
       }).catch(function () {});
     } catch (_) {}
+  }
+
+  function isMermaidModalOpen() {
+    return Boolean(modalEl && modalEl.classList.contains("open"));
+  }
+
+  function getDiagramTitle(block) {
+    var node = block ? block.previousElementSibling : null;
+    while (node) {
+      if (/^H[1-6]$/.test(node.tagName)) {
+        var txt = (node.textContent || "").replace(/#\s*$/, "").trim();
+        if (txt) return txt;
+      }
+      node = node.previousElementSibling;
+    }
+    var docT = docHeaderEl ? docHeaderEl.querySelector(".bp-doc-title") : null;
+    return (docT && docT.textContent ? docT.textContent.trim() : "") || "Mermaid Diagram";
+  }
+
+  function getMermaidSource(block) {
+    if (!block) return "";
+    var mmd = block.querySelector(".mermaid");
+    if (!mmd) return "";
+    if (mmd.dataset && mmd.dataset.mermaidSrc) return mmd.dataset.mermaidSrc;
+    var fb = mmd.querySelector("pre.mermaid-fallback code, pre code");
+    return ((fb ? fb.textContent : mmd.textContent) || "").trim();
+  }
+
+  function applyModalTransform() {
+    if (modalStageEl) {
+      modalStageEl.style.transform = "translate(" + Math.round(modalPanX) + "px," + Math.round(modalPanY) + "px) scale(" + modalZoom + ")";
+    }
+    if (modalZoomLabelEl) {
+      modalZoomLabelEl.textContent = Math.round(modalZoom * 100) + "%";
+    }
+  }
+
+  function sizeModalSvg() {
+    if (!modalStageEl) return;
+    var svg = modalStageEl.querySelector("svg");
+    if (!svg || !modalNatW || !modalNatH) return;
+    var vpW = Math.max(240, (modalViewportEl ? modalViewportEl.clientWidth : window.innerWidth) - 56);
+    var vpH = Math.max(180, (modalViewportEl ? modalViewportEl.clientHeight : window.innerHeight) - 56);
+    var fit = Math.min(vpW / modalNatW, vpH / modalNatH);
+    if (!isFinite(fit) || fit <= 0) fit = 1;
+    fit = Math.min(fit, 2.2);
+    var dispW = Math.max(120, Math.round(modalNatW * fit));
+    var dispH = Math.max(80, Math.round(modalNatH * fit));
+    svg.setAttribute("width", String(dispW));
+    svg.setAttribute("height", String(dispH));
+    svg.style.width = dispW + "px";
+    svg.style.height = dispH + "px";
+  }
+
+  function resetModalView() {
+    modalZoom = 1;
+    modalPanX = 0;
+    modalPanY = 0;
+    sizeModalSvg();
+    applyModalTransform();
+  }
+
+  function setModalZoom(nextZoom, pivotX, pivotY) {
+    var clamped = Math.max(0.25, Math.min(5, Math.round(nextZoom * 100) / 100));
+    if (clamped === modalZoom) return;
+    if (typeof pivotX === "number" && typeof pivotY === "number" && isFinite(pivotX) && isFinite(pivotY)) {
+      var ratio = clamped / modalZoom;
+      modalPanX = pivotX - (pivotX - modalPanX) * ratio;
+      modalPanY = pivotY - (pivotY - modalPanY) * ratio;
+    }
+    modalZoom = clamped;
+    applyModalTransform();
+  }
+
+  function populateModalContent(block) {
+    if (!modalStageEl || !block) return;
+    var mmd = block.querySelector(".mermaid");
+    var srcSvg = mmd ? mmd.querySelector("svg") : null;
+    modalSource = getMermaidSource(block);
+    modalStageEl.innerHTML = "";
+    modalNatW = 0;
+    modalNatH = 0;
+
+    if (srcSvg) {
+      var natW = 0, natH = 0;
+      var vb = (srcSvg.getAttribute("viewBox") || "").trim().split(/[\s,]+/);
+      if (vb.length === 4) {
+        var vw = parseFloat(vb[2]), vh = parseFloat(vb[3]);
+        if (isFinite(vw) && isFinite(vh) && vw > 0 && vh > 0) { natW = vw; natH = vh; }
+      }
+      if (!natW || !natH) {
+        var r = srcSvg.getBoundingClientRect ? srcSvg.getBoundingClientRect() : null;
+        if (r && r.width > 0 && r.height > 0) { natW = r.width; natH = r.height; }
+      }
+      if (!natW || !natH) {
+        var aw = parseFloat(srcSvg.getAttribute("width") || ""), ah = parseFloat(srcSvg.getAttribute("height") || "");
+        if (isFinite(aw) && aw > 0) natW = aw;
+        if (isFinite(ah) && ah > 0) natH = ah;
+      }
+      if (!natW || !natH) { natW = 800; natH = 480; }
+      modalNatW = natW;
+      modalNatH = natH;
+
+      var clone = srcSvg.cloneNode(true);
+      var origId = clone.getAttribute("id");
+      if (origId) {
+        var cloneId = origId + "-fs";
+        clone.setAttribute("id", cloneId);
+        var styles = clone.querySelectorAll("style");
+        var idRe = new RegExp("#" + origId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![A-Za-z0-9_-])", "g");
+        for (var s = 0; s < styles.length; s++) {
+          styles[s].textContent = (styles[s].textContent || "").replace(idRe, "#" + cloneId);
+        }
+      }
+      if (!clone.getAttribute("viewBox")) {
+        clone.setAttribute("viewBox", "0 0 " + natW + " " + natH);
+      }
+      clone.style.maxWidth = "none";
+      clone.style.maxHeight = "none";
+      clone.style.display = "block";
+      modalStageEl.appendChild(clone);
+      if (modalModeEl) {
+        modalModeEl.textContent = "Mermaid";
+        modalModeEl.classList.remove("is-offline");
+      }
+    } else {
+      var wrap = document.createElement("div");
+      wrap.className = "bp-modal-fallback";
+      var cap = document.createElement("div");
+      cap.className = "bp-modal-fallback-cap";
+      cap.textContent = "Offline mode — diagram source (Mermaid)";
+      var pre = document.createElement("pre");
+      var code = document.createElement("code");
+      code.textContent = modalSource || "(Empty Mermaid diagram)";
+      pre.appendChild(code);
+      wrap.appendChild(cap);
+      wrap.appendChild(pre);
+      modalStageEl.appendChild(wrap);
+      if (modalModeEl) {
+        modalModeEl.textContent = "Offline source";
+        modalModeEl.classList.add("is-offline");
+      }
+    }
+  }
+
+  function openMermaidModal(block, triggerBtn) {
+    if (!modalEl || !block) return;
+    modalActiveBlock = block;
+    modalTriggerBtn = triggerBtn || document.activeElement || null;
+    if (modalCopyTimer) { clearTimeout(modalCopyTimer); modalCopyTimer = null; }
+    if (modalCopyBtn) modalCopyBtn.textContent = "Copy";
+    if (modalTitleEl) modalTitleEl.textContent = getDiagramTitle(block);
+    populateModalContent(block);
+    if (!isMermaidModalOpen()) {
+      modalPrevOverflow = document.body.style.overflow || "";
+      document.body.style.overflow = "hidden";
+    }
+    modalEl.classList.add("open");
+    modalEl.setAttribute("aria-hidden", "false");
+    resetModalView();
+    if (modalCloseBtn && typeof modalCloseBtn.focus === "function") {
+      try { modalCloseBtn.focus({ preventScroll: true }); } catch (_) { try { modalCloseBtn.focus(); } catch (__) {} }
+    }
+  }
+
+  function closeMermaidModal() {
+    if (!modalEl || !isMermaidModalOpen()) return;
+    modalDragging = false;
+    if (modalViewportEl) modalViewportEl.classList.remove("is-dragging");
+    modalEl.classList.remove("open");
+    modalEl.setAttribute("aria-hidden", "true");
+    document.body.style.overflow = modalPrevOverflow;
+    if (modalStageEl) modalStageEl.innerHTML = "";
+    modalActiveBlock = null;
+    var restore = modalTriggerBtn;
+    modalTriggerBtn = null;
+    if (restore && typeof restore.focus === "function" && document.contains(restore)) {
+      try { restore.focus({ preventScroll: true }); } catch (_) { try { restore.focus(); } catch (__) {} }
+    }
   }
 
   function renderSidebar() {
@@ -2167,6 +2416,7 @@ _JS_TEMPLATE = r"""
   }
 
   function handleRoute() {
+    closeMermaidModal();
     var rawHash = (window.location.hash || "").replace(/^#/, "");
     if (!rawHash) { renderDoc(defaultDocPath, ""); return; }
     if (rawHash === "decisions") { renderDecisionsView("ALL"); return; }
@@ -2227,7 +2477,85 @@ _JS_TEMPLATE = r"""
     var link = tgt.closest('a[href^="#"]');
     if (link && link.getAttribute("href") === window.location.hash) { ev.preventDefault(); handleRoute(); }
   });
+  if (articleEl) {
+    articleEl.addEventListener("click", function (ev) {
+      var tgt = ev.target;
+      if (!tgt || typeof tgt.closest !== "function") return;
+      var fsBtn = tgt.closest(".mermaid-fullscreen-btn");
+      if (!fsBtn) return;
+      var blk = fsBtn.closest(".mermaid-block");
+      if (blk) openMermaidModal(blk, fsBtn);
+    });
+  }
+  if (modalEl) {
+    modalEl.addEventListener("click", function (ev) {
+      if (ev.target === modalEl) closeMermaidModal();
+    });
+  }
+  if (modalCloseBtn) modalCloseBtn.addEventListener("click", closeMermaidModal);
+  if (modalZoomInBtn) modalZoomInBtn.addEventListener("click", function () { setModalZoom(modalZoom + 0.25); });
+  if (modalZoomOutBtn) modalZoomOutBtn.addEventListener("click", function () { setModalZoom(modalZoom - 0.25); });
+  if (modalZoomResetBtn) modalZoomResetBtn.addEventListener("click", resetModalView);
+  if (modalCopyBtn) {
+    modalCopyBtn.addEventListener("click", function () {
+      var src = modalSource || (modalActiveBlock ? getMermaidSource(modalActiveBlock) : "");
+      copyText(src, "Diagram source copied!", function (ok) {
+        if (!ok) return;
+        modalCopyBtn.textContent = "Copied";
+        if (modalCopyTimer) clearTimeout(modalCopyTimer);
+        modalCopyTimer = setTimeout(function () { modalCopyBtn.textContent = "Copy"; }, 1400);
+      });
+    });
+  }
+  if (modalViewportEl) {
+    modalViewportEl.addEventListener("wheel", function (ev) {
+      if (!isMermaidModalOpen()) return;
+      ev.preventDefault();
+      var r = modalViewportEl.getBoundingClientRect();
+      var cx = (ev.clientX || ev.clientY) ? (ev.clientX - (r.left + r.width / 2)) : 0;
+      var cy = (ev.clientX || ev.clientY) ? (ev.clientY - (r.top + r.height / 2)) : 0;
+      var factor = ev.deltaY < 0 ? 1.15 : (1 / 1.15);
+      setModalZoom(modalZoom * factor, cx, cy);
+    }, { passive: false });
+    modalViewportEl.addEventListener("mousedown", function (ev) {
+      if (!isMermaidModalOpen() || ev.button !== 0) return;
+      if (ev.target && typeof ev.target.closest === "function" && ev.target.closest(".bp-modal-fallback")) return;
+      ev.preventDefault();
+      modalDragging = true;
+      modalDragX = ev.clientX - modalPanX;
+      modalDragY = ev.clientY - modalPanY;
+      modalViewportEl.classList.add("is-dragging");
+    });
+    modalViewportEl.addEventListener("dblclick", function (ev) {
+      if (!isMermaidModalOpen()) return;
+      if (ev.target && typeof ev.target.closest === "function" && ev.target.closest(".bp-modal-fallback")) return;
+      resetModalView();
+    });
+  }
+  window.addEventListener("mousemove", function (ev) {
+    if (!modalDragging) return;
+    modalPanX = ev.clientX - modalDragX;
+    modalPanY = ev.clientY - modalDragY;
+    applyModalTransform();
+  });
+  function stopModalDrag() {
+    if (!modalDragging) return;
+    modalDragging = false;
+    if (modalViewportEl) modalViewportEl.classList.remove("is-dragging");
+  }
+  window.addEventListener("mouseup", stopModalDrag);
+  window.addEventListener("blur", stopModalDrag);
+  window.addEventListener("resize", function () {
+    if (isMermaidModalOpen()) sizeModalSvg();
+  });
   document.addEventListener("keydown", function (ev) {
+    if (isMermaidModalOpen()) {
+      if (ev.key === "Escape") { ev.preventDefault(); closeMermaidModal(); }
+      else if (ev.key === "+" || ev.key === "=") { ev.preventDefault(); setModalZoom(modalZoom + 0.25); }
+      else if (ev.key === "-" || ev.key === "_") { ev.preventDefault(); setModalZoom(modalZoom - 0.25); }
+      else if (ev.key === "0") { ev.preventDefault(); resetModalView(); }
+      return;
+    }
     if (ev.key === "Escape") {
       if (searchResultsEl) searchResultsEl.classList.remove("open");
       if (searchInput && document.activeElement === searchInput) searchInput.blur();
@@ -2394,6 +2722,31 @@ def _render_html_document(
   <aside id="bp-toc" class="bp-toc" aria-label="Table of contents">
     <nav id="bp-toc-nav"></nav>
   </aside>
+</div>
+
+<div id="bp-mermaid-modal" class="bp-modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="bp-mermaid-modal-title">
+  <div class="bp-modal-dialog">
+    <div class="bp-modal-bar">
+      <div class="bp-modal-heading">
+        <span id="bp-mermaid-modal-title" class="bp-modal-title">Mermaid Diagram</span>
+        <span id="bp-mermaid-modal-mode" class="bp-modal-pill">Mermaid</span>
+      </div>
+      <div class="bp-modal-controls">
+        <div class="bp-modal-zoom-group" role="group" aria-label="Diagram zoom controls">
+          <button type="button" id="bp-mmd-zoom-out" class="bp-modal-btn" data-mmd-action="zoom-out" aria-label="Zoom out" title="Zoom out (-)">&#8722;</button>
+          <span id="bp-mmd-zoom-label" class="bp-modal-zoom-readout" aria-live="polite">100%</span>
+          <button type="button" id="bp-mmd-zoom-in" class="bp-modal-btn" data-mmd-action="zoom-in" aria-label="Zoom in" title="Zoom in (+)">+</button>
+          <button type="button" id="bp-mmd-zoom-reset" class="bp-modal-btn" data-mmd-action="reset" aria-label="Fit and reset zoom" title="Fit diagram to view (0)">Reset</button>
+        </div>
+        <button type="button" id="bp-mmd-copy" class="bp-modal-btn" data-mmd-action="copy" aria-label="Copy Mermaid source" title="Copy Mermaid source">Copy</button>
+        <button type="button" id="bp-mmd-close" class="bp-modal-btn bp-modal-close" data-mmd-action="close" aria-label="Close fullscreen diagram" title="Close (Esc)"><span aria-hidden="true">&#215;</span><span class="bp-btn-label-hide-sm">Close</span></button>
+      </div>
+    </div>
+    <div id="bp-mermaid-viewport" class="bp-modal-viewport">
+      <div id="bp-mermaid-stage" class="bp-modal-stage"></div>
+      <div class="bp-modal-hint" aria-hidden="true">Scroll to zoom · Drag to pan · Esc to close</div>
+    </div>
+  </div>
 </div>
 
 <div id="bp-toast" class="bp-toast" role="status" aria-live="polite"></div>
